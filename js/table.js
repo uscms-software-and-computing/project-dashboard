@@ -23,7 +23,7 @@ export function initTable(data, options = {}) {
         },
     });
 
-    const EXCLUDED_STATUSES = ["Retired", "Transitioned", "On Hold"];
+    const EXCLUDED_STATUSES = ["Retired", "Transitioned", "On hold"];
 
     const tableConfig = {
         data,
