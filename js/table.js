@@ -23,6 +23,8 @@ export function initTable(data, options = {}) {
         },
     });
 
+    const EXCLUDED_STATUSES = ["Retired", "Transitioned", "On Hold"];
+
     const tableConfig = {
         data,
         dataTree: true,
@@ -34,9 +36,9 @@ export function initTable(data, options = {}) {
             { column: "endDate", dir: "asc" },
             { column: "project", dir: "asc" },
         ],
-        initialFilter: [
-            { field: "status", type: "!=", value: "Retired" },
-        ],
+        initialFilter: EXCLUDED_STATUSES.map(status => (
+            { field: "status", type: "!=", value: status }
+        )),
         rowFormatter,
     };
 
