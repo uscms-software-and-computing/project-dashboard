@@ -68,10 +68,10 @@ export function processData(data) {
      * @returns {Array<Object>} The mapped children.
      */
     function getChildren(childrenList) {
-        return childrenList.map(child => {
-            const childId = Number(child?.href?.match(/.*\/(\d+)/)?.[1]);
-            return workPackageById[childId] || {};
-        }).map(itemMap);
+        return childrenList
+            .map(child => workPackageById[Number(child?.href?.match(/.*\/(\d+)/)?.[1])])
+            .filter(Boolean) // skip children that aren't in this feed instead of crashing
+            .map(itemMap);
     }
 
     /**
@@ -92,14 +92,27 @@ export function processData(data) {
                 parentItem._links?.type?.title !== "Task");
     };
 
-    // Fetch all Activities for the top level, then append any area-level milestones
-    // (those not already nested as children of an Activity or Task)
-    const workActivities = jsonPath(data, "$._embedded.elements[?(@._links.type.title==\"Activity\")]");
+    const isActivity = (item) => item?._links?.type?.title === "Activity";
+    const parentOf = (item) => workPackageById[parentId(item?._links?.parent)];
 
+    /**
+     * Grouping levels that are not reported on, marked in OpenProject by Category
+     * (WBS4 uses these for its Grand Challenges and their Work Packages).
+     */
+    const GROUPING_CATEGORIES = new Set(["Grand Challenge", "Work Package"]);
+    const isGrouping = (item) => isActivity(item) && GROUPING_CATEGORIES.has(item._links?.category?.title);
+
+    // Top-level rows: the outermost Activities below any grouping level.
+    // Sub-Activities are nested under them through the children recursion.
+    const topActivities = workPackages.filter(item => {
+        if (!isActivity(item) || isGrouping(item)) return false;
+        const parent = parentOf(item);
+        return !isActivity(parent) || isGrouping(parent);
+    });
+
+    // Append area-level milestones (those not already nested as children of an Activity or Task)
     return [
-        ...workActivities,
+        ...topActivities,
         ...workPackages.filter(isTopLevelMilestone)
-    ]
-        .map(itemMap)
-        .filter(item => item.children === undefined || item.children.every(child => child.type !== "Activity"));
+    ].map(itemMap);
 }
